@@ -7,7 +7,7 @@
 <title>字笺 · 音乐歌单导入 / 导出工具</title>
 <style>
 :root{color-scheme:dark;--bg:#101827;--panel:#18243a;--panel2:#202e47;--line:#33435e;--text:#edf2fa;--muted:#9eacc2;--accent:#e0bd79;--accent2:#b9c9e8;--danger:#e58d8d;--ok:#8fc6a7}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#293b5b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 56px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#293b5b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 120px}
 main{width:min(900px,100%);margin:auto}.top{display:flex;align-items:center;gap:14px;margin:0 0 22px}.mark{width:48px;height:48px;border:1px solid #806d4e;border-radius:16px;display:grid;place-items:center;color:var(--accent);font-size:25px;background:#26334a}.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--accent);text-transform:uppercase}.top h1{font-size:24px;margin:2px 0 0;font-weight:650}.intro{color:var(--muted);margin:0 0 22px}
 .card{background:linear-gradient(145deg,rgba(32,46,71,.96),rgba(23,35,55,.96));border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0002}
 h2{font-size:16px;margin:0 0 12px}label{display:block;font-size:13px;color:var(--accent2);margin:0 0 7px}
@@ -16,18 +16,39 @@ textarea{min-height:116px;resize:vertical}textarea:focus{border-color:var(--acce
 .hint{font-size:12px;color:var(--muted);margin-top:8px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
 button,.filebtn{border:1px solid var(--line);border-radius:11px;padding:10px 15px;background:#263650;color:var(--text);font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 button.primary{background:var(--accent);color:#1b2433;border-color:var(--accent);font-weight:700}button:hover,.filebtn:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:not-allowed}
+button.icon{padding:8px 11px;min-width:40px}
 .status{min-height:24px;margin-top:12px;color:var(--accent2);font-size:13px;white-space:pre-wrap}.status.error{color:var(--danger)}.status.success{color:var(--ok)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.count{color:var(--muted);font-size:13px}
-.tablewrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #33435e;font-size:13px}th{color:var(--muted);font-weight:500}td small{display:block;color:var(--muted);max-width:360px;overflow-wrap:anywhere}td.title{font-weight:600}td a{color:var(--accent2)}.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.tablewrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #33435e;font-size:13px}th{color:var(--muted);font-weight:500}td small{display:block;color:var(--muted);max-width:280px;overflow-wrap:anywhere}td.title{font-weight:600}td a{color:var(--accent2)}.empty{text-align:center;color:var(--muted);padding:30px 10px}
+tr.playing{background:rgba(224,189,121,.08)}tr.playing td.title{color:var(--accent)}
 .note{font-size:12px;color:var(--muted);line-height:1.8}.pill{display:inline-block;border:1px solid #586984;border-radius:99px;padding:2px 8px;font-size:11px;color:var(--accent2);margin-left:5px}
 footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
-@media(max-width:560px){body{padding:18px 12px 40px}.card{padding:15px}.top h1{font-size:20px}}
+.player{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(900px,100%);
+  background:linear-gradient(180deg,rgba(32,46,71,.98),rgba(16,24,39,.98));
+  border:1px solid var(--line);border-bottom:none;border-radius:18px 18px 0 0;
+  padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:30;
+  box-shadow:0 -10px 40px #0006;
+}
+.player-row{display:flex;align-items:center;gap:12px}
+.player-meta{flex:1;min-width:0}
+.player-title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-controls{display:flex;align-items:center;gap:8px}
+.player-controls button{width:42px;height:42px;border-radius:50%;padding:0}
+.player-controls button.play{width:48px;height:48px;background:var(--accent);color:#1b2433;border-color:var(--accent);font-weight:700}
+.seek{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+.seek input[type=range]{flex:1;accent-color:var(--accent)}
+.modes{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.modes button{font-size:12px;padding:5px 10px;border-radius:999px}
+.modes button.on{border-color:var(--accent);color:var(--accent);background:rgba(224,189,121,.12)}
+@media(max-width:560px){body{padding:18px 12px 140px}.card{padding:15px}.top h1{font-size:20px}.player-controls button{width:36px;height:36px}.player-controls button.play{width:42px;height:42px}}
 </style>
 </head>
 <body>
 <main>
 <header class="top"><div class="mark">笺</div><div><div class="eyebrow">ZI JIAN · MUSIC TOOL</div><h1>音乐歌单导入 / 导出</h1></div></header>
-<p class="intro">把网易云歌曲或歌单链接整理成字笺可用的音乐 JSON。导出时直接使用歌曲对象中的原始 <b>src</b>，不转换、不替换播放地址。</p>
+<p class="intro">把网易云歌曲或歌单链接整理成字笺可用的音乐 JSON。导出时直接使用歌曲对象中的原始 <b>src</b>，不转换、不替换播放地址。可在本页用 <b>src</b> 在线试听。</p>
 
 <section class="card">
 <h2>01 · 粘贴歌曲 / 歌单链接</h2>
@@ -40,9 +61,9 @@ footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
 
 <section class="card">
 <div class="toolbar"><h2>02 · 歌曲列表 <span class="pill" id="count">0 首</span></h2><span class="count">播放地址字段：src</span></div>
-<div class="tablewrap"><table><thead><tr><th>歌曲</th><th>歌手</th><th>src 播放地址</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th></th><th>歌曲</th><th>歌手</th><th>src 播放地址</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr></tbody></table></div>
 <div class="actions"><button class="primary" id="exportBtn" disabled>导出 JSON 文件</button><button id="removeAll" disabled>清空歌曲列表</button></div>
-<p class="note">导出的 JSON 每首歌包含 <code>title</code>、<code>sub</code>、<code>src</code> 三个字段；<code>src</code> 原样取自字笺歌曲对象，不再转换成 Meting 地址。</p>
+<p class="note">导出的 JSON 每首歌包含 <code>title</code>、<code>sub</code>、<code>src</code> 三个字段；<code>src</code> 原样取自解析结果（字笺同款播放地址），不做 outer 试听链转换。</p>
 </section>
 
 <section class="card">
@@ -55,6 +76,32 @@ footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
 </section>
 <footer>字笺 · 音乐小工具　|　链接解析使用 Meting 公共接口，网络可用性取决于接口服务。</footer>
 </main>
+
+<div class="player" id="player">
+  <div class="player-row">
+    <div class="player-meta">
+      <div class="player-title" id="pTitle">未播放</div>
+      <div class="player-sub" id="pSub">选择列表中的「播放」或点下方按钮</div>
+    </div>
+    <div class="player-controls">
+      <button type="button" class="icon" id="btnPrev" title="上一首" aria-label="上一首">‹</button>
+      <button type="button" class="icon play" id="btnPlay" title="播放/暂停" aria-label="播放">▶</button>
+      <button type="button" class="icon" id="btnNext" title="下一首" aria-label="下一首">›</button>
+    </div>
+  </div>
+  <div class="seek">
+    <span id="tCur">0:00</span>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="进度">
+    <span id="tDur">0:00</span>
+  </div>
+  <div class="modes">
+    <button type="button" data-mode="order" class="on">顺序</button>
+    <button type="button" data-mode="loop">单曲循环</button>
+    <button type="button" data-mode="shuffle">随机</button>
+  </div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+
 <script>
 (() => {
 'use strict';
@@ -62,21 +109,29 @@ const METING = 'https://api.injahow.cn/meting/';
 const FALLBACKS = ['https://api.injahow.cn/meting/','https://api.qijieya.cn/meting/'];
 let songs = [];
 let pendingFileSongs = null;
+let current = -1;
+let mode = 'order';
+let seeking = false;
+
 const $ = id => document.getElementById(id);
+const audio = $('audio');
 const status = (msg, type='') => { $('status').textContent=msg; $('status').className='status '+type; };
 const fileStatus = (msg, type='') => { $('fileStatus').textContent=msg; $('fileStatus').className='status '+type; };
 const makeId = () => 'song_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+const fmt = sec => {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return m + ':' + String(s).padStart(2, '0');
+};
 
 function parseResource(input) {
   let s=String(input||'').trim().replace(/[\u200b-\u200f\ufeff]/g,'');
-  // 分享文本中可能混有标点；优先识别明确的 playlist / song 路径。
   let m=s.match(/playlist(?:\?id=|\/|#\/playlist\?id=)(\d+)/i);
   if(m || (/playlist|歌单/i.test(s) && (m=s.match(/[?&#]id=(\d+)/i)))) return {kind:'playlist',id:m[1]};
   m=s.match(/\/playlist\/(\d+)/i); if(m) return {kind:'playlist',id:m[1]};
   m=s.match(/song(?:\?id=|\/|#\/song\?id=)(\d+)/i);
   if(m || (/song|单曲/i.test(s) && (m=s.match(/[?&#]id=(\d+)/i)))) return {kind:'song',id:m[1]};
   if(/^\d{5,}$/.test(s)) return {kind:'song',id:s};
-  // 网易云分享链接常见的 ?id= 形式
   m=s.match(/[?&#]id=(\d{5,})/i);
   if(m) return {kind:/playlist|歌单/i.test(s)?'playlist':'song',id:m[1]};
   return null;
@@ -97,6 +152,7 @@ async function fetchMeting(type,id) {
   }
   throw lastError || new Error('接口暂不可用');
 }
+/** 与字笺一致：把 Meting 返回的 item.url 原样写入 src，不做 outer 试听链改写 */
 function convert(item, fallbackId='') {
   const rawUrl=String(item.url||'').trim();
   const match=rawUrl.match(/[?&]id=(\d+)/);
@@ -115,9 +171,12 @@ function convert(item, fallbackId='') {
     neteaseId: nid
   };
 }
+function songKey(song) {
+  return song.neteaseId ? 'n:'+song.neteaseId : (song.src ? 's:'+song.src : 't:'+song.title+'|'+song.artist);
+}
 function addSong(song) {
-  const key=song.neteaseId ? 'n:'+song.neteaseId : (song.src ? 's:'+song.src : 't:'+song.title+'|'+song.artist);
-  if(songs.some(x => (x.neteaseId?'n:'+x.neteaseId:(x.src?'s:'+x.src:'t:'+x.title+'|'+x.artist))===key)) return false;
+  const key=songKey(song);
+  if(songs.some(x => songKey(x)===key)) return false;
   songs.push(song); return true;
 }
 async function fetchLinks() {
@@ -158,16 +217,79 @@ function render() {
   $('exportBtn').disabled=!songs.length;
   $('removeAll').disabled=!songs.length;
   const body=$('rows');
-  if(!songs.length) { body.innerHTML='<tr><td colspan="4" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr>'; return; }
-  body.innerHTML=songs.map((s,i)=>`<tr>
+  if(!songs.length) {
+    body.innerHTML='<tr><td colspan="5" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr>';
+    updatePlayerUI();
+    return;
+  }
+  body.innerHTML=songs.map((s,i)=>`<tr class="${i===current?'playing':''}">
+    <td><button type="button" class="icon" data-play="${i}" aria-label="播放">${i===current && !audio.paused ? 'Ⅱ' : '▶'}</button></td>
     <td class="title">${escapeHtml(s.title||'未知歌曲')}</td>
     <td>${escapeHtml(s.artist||'未知歌手')}</td>
     <td><small>${escapeHtml(s.src||'暂无 src')}</small></td>
-    <td><button data-remove="${i}" aria-label="删除歌曲">删除</button></td>
+    <td><button type="button" data-remove="${i}" aria-label="删除歌曲">删除</button></td>
   </tr>`).join('');
-  body.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{songs.splice(Number(b.dataset.remove),1);render();}));
+  body.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{
+    const i=Number(b.dataset.remove);
+    songs.splice(i,1);
+    if(current===i){ audio.pause(); current=-1; }
+    else if(current>i) current--;
+    render();
+  }));
+  body.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{
+    playAt(Number(b.dataset.play), true);
+  }));
+  updatePlayerUI();
 }
 function escapeHtml(v) { return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function updatePlayerUI() {
+  const s = current >= 0 ? songs[current] : null;
+  $('pTitle').textContent = s ? (s.title || '未知歌曲') : '未播放';
+  $('pSub').textContent = s ? ((s.artist || '') + (s.src ? ' · 使用 src 播放' : ' · 无 src')) : '选择列表中的「播放」或点下方按钮';
+  $('btnPlay').textContent = (!audio.paused && s) ? 'Ⅱ' : '▶';
+  document.querySelectorAll('.modes button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mode);
+  });
+}
+
+function playAt(index, autoplay) {
+  if (index < 0 || index >= songs.length) return;
+  const s = songs[index];
+  current = index;
+  render();
+  if (!s.src) {
+    status('该歌曲没有 src，无法播放。','error');
+    return;
+  }
+  if (audio.src !== s.src) {
+    audio.src = s.src;
+    audio.load();
+  }
+  if (autoplay) {
+    audio.play().then(updatePlayerUI).catch(() => {
+      status('播放失败：链接可能失效，或浏览器拦截了自动播放。','error');
+      updatePlayerUI();
+    });
+  } else updatePlayerUI();
+}
+
+function nextIndex(dir) {
+  if (!songs.length) return -1;
+  if (mode === 'loop' && dir === 1 && current >= 0) return current;
+  if (mode === 'shuffle') {
+    if (songs.length === 1) return 0;
+    let n = current;
+    while (n === current) n = Math.floor(Math.random() * songs.length);
+    return n;
+  }
+  if (current < 0) return 0;
+  let i = current + dir;
+  if (i < 0) return songs.length - 1;
+  if (i >= songs.length) return 0;
+  return i;
+}
+
 function exportJson() {
   // 导出字笺歌曲对象中的原始 src，不做 ID 提取或播放地址转换。
   const payload=songs.map(s=>({
@@ -189,13 +311,18 @@ function extractSongs(data) {
     src:typeof x.src==='string'?x.src:(typeof x.url==='string'?x.url:''),
     lrc:typeof x.lrc==='string'?x.lrc:'',
     lrcUrl:x.lrcUrl||'', mode:x.mode||'direct',
-    neteaseId:x.neteaseId?String(x.neteaseId):((String(x.url||x.src||'').match(/[?&]id=(\\d+)/)||[])[1]||'')
+    neteaseId:x.neteaseId?String(x.neteaseId):((String(x.url||x.src||'').match(/[?&]id=(\d+)/)||[])[1]||'')
   }));
 }
+
 $('fetchBtn').addEventListener('click',fetchLinks);
 $('clearLinks').addEventListener('click',()=>{$('links').value='';status('');});
 $('exportBtn').addEventListener('click',exportJson);
-$('removeAll').addEventListener('click',()=>{if(confirm('确定清空当前歌曲列表？')){songs=[];render();status('歌曲列表已清空。');}});
+$('removeAll').addEventListener('click',()=>{
+  if(confirm('确定清空当前歌曲列表？')){
+    songs=[]; current=-1; audio.pause(); audio.removeAttribute('src'); render(); status('歌曲列表已清空。');
+  }
+});
 $('jsonFile').addEventListener('change',async e=>{
   pendingFileSongs=null; $('mergeBtn').disabled=true; $('replaceBtn').disabled=true;
   const file=e.target.files&&e.target.files[0]; if(!file){fileStatus('');return;}
@@ -213,9 +340,41 @@ $('mergeBtn').addEventListener('click',()=>{
 });
 $('replaceBtn').addEventListener('click',()=>{
   if(!pendingFileSongs)return;
-  songs=pendingFileSongs.map(s=>({...s,id:s.id||makeId()})); render();
-  fileStatus(`已替换为 ${songs.length} 首歌曲。`,'success');
+  songs=pendingFileSongs.map(s=>({...s,id:s.id||makeId()}));
+  current=-1; audio.pause();
+  render(); fileStatus(`已替换为 ${songs.length} 首歌曲。`,'success');
 });
+
+$('btnPlay').addEventListener('click', () => {
+  if (current < 0) { if (songs.length) playAt(0, true); return; }
+  if (audio.paused) audio.play().then(updatePlayerUI).catch(() => status('播放失败。','error'));
+  else { audio.pause(); updatePlayerUI(); }
+});
+$('btnPrev').addEventListener('click', () => { const i = nextIndex(-1); if (i >= 0) playAt(i, true); });
+$('btnNext').addEventListener('click', () => { const i = nextIndex(1); if (i >= 0) playAt(i, true); });
+document.querySelectorAll('.modes button').forEach(b => {
+  b.addEventListener('click', () => { mode = b.dataset.mode; updatePlayerUI(); });
+});
+audio.addEventListener('timeupdate', () => {
+  if (seeking) return;
+  const d = audio.duration || 0, t = audio.currentTime || 0;
+  $('tCur').textContent = fmt(t);
+  $('tDur').textContent = fmt(d);
+  if (d > 0) $('seek').value = Math.round((t / d) * 1000);
+});
+audio.addEventListener('ended', () => {
+  if (mode === 'loop') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+  const i = nextIndex(1); if (i >= 0) playAt(i, true);
+});
+audio.addEventListener('play', () => { updatePlayerUI(); render(); });
+audio.addEventListener('pause', updatePlayerUI);
+$('seek').addEventListener('input', () => { seeking = true; });
+$('seek').addEventListener('change', () => {
+  const d = audio.duration || 0;
+  if (d > 0) audio.currentTime = (Number($('seek').value) / 1000) * d;
+  seeking = false;
+});
+
 render();
 })();
 </script>
