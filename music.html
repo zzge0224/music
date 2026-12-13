@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#18243d">
+<title>字笺 · 音乐歌单导入 / 导出工具</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#18243a;--panel2:#202e47;--line:#33435e;--text:#edf2fa;--muted:#9eacc2;--accent:#e0bd79;--accent2:#b9c9e8;--danger:#e58d8d;--ok:#8fc6a7}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#293b5b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 56px}
+main{width:min(900px,100%);margin:auto}.top{display:flex;align-items:center;gap:14px;margin:0 0 22px}.mark{width:48px;height:48px;border:1px solid #806d4e;border-radius:16px;display:grid;place-items:center;color:var(--accent);font-size:25px;background:#26334a}.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--accent);text-transform:uppercase}.top h1{font-size:24px;margin:2px 0 0;font-weight:650}.intro{color:var(--muted);margin:0 0 22px}
+.card{background:linear-gradient(145deg,rgba(32,46,71,.96),rgba(23,35,55,.96));border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0002}
+h2{font-size:16px;margin:0 0 12px}label{display:block;font-size:13px;color:var(--accent2);margin:0 0 7px}
+textarea,input[type=file]{width:100%;border:1px solid var(--line);border-radius:12px;background:#111c2d;color:var(--text);padding:13px;font:inherit;outline:none}
+textarea{min-height:116px;resize:vertical}textarea:focus{border-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+button,.filebtn{border:1px solid var(--line);border-radius:11px;padding:10px 15px;background:#263650;color:var(--text);font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button.primary{background:var(--accent);color:#1b2433;border-color:var(--accent);font-weight:700}button:hover,.filebtn:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:not-allowed}
+.status{min-height:24px;margin-top:12px;color:var(--accent2);font-size:13px;white-space:pre-wrap}.status.error{color:var(--danger)}.status.success{color:var(--ok)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.count{color:var(--muted);font-size:13px}
+.tablewrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #33435e;font-size:13px}th{color:var(--muted);font-weight:500}td small{display:block;color:var(--muted);max-width:360px;overflow-wrap:anywhere}td.title{font-weight:600}td a{color:var(--accent2)}.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.note{font-size:12px;color:var(--muted);line-height:1.8}.pill{display:inline-block;border:1px solid #586984;border-radius:99px;padding:2px 8px;font-size:11px;color:var(--accent2);margin-left:5px}
+footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
+@media(max-width:560px){body{padding:18px 12px 40px}.card{padding:15px}.top h1{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="mark">笺</div><div><div class="eyebrow">ZI JIAN · MUSIC TOOL</div><h1>音乐歌单导入 / 导出</h1></div></header>
+<p class="intro">把网易云歌曲或歌单链接整理成字笺可用的音乐 JSON。导出时直接使用歌曲对象中的原始 <b>src</b>，不转换、不替换播放地址。</p>
+
+<section class="card">
+<h2>01 · 粘贴歌曲 / 歌单链接</h2>
+<label for="links">支持单曲链接、歌单链接；可一次粘贴多条，每行一条</label>
+<textarea id="links" placeholder="https://music.163.com/song?id=歌曲ID&#10;https://music.163.com/playlist?id=歌单ID"></textarea>
+<div class="hint">支持 music.163.com 的 song / playlist 链接、分享文案中的链接，以及纯数字歌曲 ID。歌单最多读取 500 首。</div>
+<div class="actions"><button class="primary" id="fetchBtn">获取并加入列表</button><button id="clearLinks">清空输入</button></div>
+<div class="status" id="status" role="status"></div>
+</section>
+
+<section class="card">
+<div class="toolbar"><h2>02 · 歌曲列表 <span class="pill" id="count">0 首</span></h2><span class="count">播放地址字段：src</span></div>
+<div class="tablewrap"><table><thead><tr><th>歌曲</th><th>歌手</th><th>src 播放地址</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr></tbody></table></div>
+<div class="actions"><button class="primary" id="exportBtn" disabled>导出 JSON 文件</button><button id="removeAll" disabled>清空歌曲列表</button></div>
+<p class="note">导出的 JSON 每首歌包含 <code>title</code>、<code>sub</code>、<code>src</code> 三个字段；<code>src</code> 原样取自字笺歌曲对象，不再转换成 Meting 地址。</p>
+</section>
+
+<section class="card">
+<h2>03 · 导入已有 JSON</h2>
+<label for="jsonFile">选择之前导出的音乐 JSON 文件</label>
+<input id="jsonFile" type="file" accept=".json,application/json">
+<div class="actions"><button id="mergeBtn" disabled>追加到当前列表</button><button id="replaceBtn" disabled>替换当前列表</button></div>
+<div class="status" id="fileStatus"></div>
+<p class="note">兼容本工具导出的 title / sub / src 格式，以及旧版 title / sub / url 格式。导入时优先读取 src，其次读取 url。</p>
+</section>
+<footer>字笺 · 音乐小工具　|　链接解析使用 Meting 公共接口，网络可用性取决于接口服务。</footer>
+</main>
+<script>
+(() => {
+'use strict';
+const METING = 'https://api.injahow.cn/meting/';
+const FALLBACKS = ['https://api.injahow.cn/meting/','https://api.qijieya.cn/meting/'];
+let songs = [];
+let pendingFileSongs = null;
+const $ = id => document.getElementById(id);
+const status = (msg, type='') => { $('status').textContent=msg; $('status').className='status '+type; };
+const fileStatus = (msg, type='') => { $('fileStatus').textContent=msg; $('fileStatus').className='status '+type; };
+const makeId = () => 'song_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+
+function parseResource(input) {
+  let s=String(input||'').trim().replace(/[\u200b-\u200f\ufeff]/g,'');
+  // 分享文本中可能混有标点；优先识别明确的 playlist / song 路径。
+  let m=s.match(/playlist(?:\?id=|\/|#\/playlist\?id=)(\d+)/i);
+  if(m || (/playlist|歌单/i.test(s) && (m=s.match(/[?&#]id=(\d+)/i)))) return {kind:'playlist',id:m[1]};
+  m=s.match(/\/playlist\/(\d+)/i); if(m) return {kind:'playlist',id:m[1]};
+  m=s.match(/song(?:\?id=|\/|#\/song\?id=)(\d+)/i);
+  if(m || (/song|单曲/i.test(s) && (m=s.match(/[?&#]id=(\d+)/i)))) return {kind:'song',id:m[1]};
+  if(/^\d{5,}$/.test(s)) return {kind:'song',id:s};
+  // 网易云分享链接常见的 ?id= 形式
+  m=s.match(/[?&#]id=(\d{5,})/i);
+  if(m) return {kind:/playlist|歌单/i.test(s)?'playlist':'song',id:m[1]};
+  return null;
+}
+async function fetchMeting(type,id) {
+  let lastError;
+  for(const base of FALLBACKS) {
+    try {
+      const url=`${base}?server=netease&type=${type}&id=${encodeURIComponent(id)}&r=${Date.now()}`;
+      const res=await fetch(url,{mode:'cors'});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const raw=await res.text();
+      if(!raw || raw.trim().startsWith('<')) throw new Error('接口返回内容不是 JSON');
+      const data=JSON.parse(raw);
+      if(type==='playlist' && (!Array.isArray(data)||!data.length)) throw new Error('歌单为空或无法访问');
+      return data;
+    } catch(e) { lastError=e; }
+  }
+  throw lastError || new Error('接口暂不可用');
+}
+function convert(item, fallbackId='') {
+  const rawUrl=String(item.url||'').trim();
+  const match=rawUrl.match(/[?&]id=(\d+)/);
+  const nid=String(fallbackId || (match&&match[1]) || '');
+  const lrcUrl=(typeof item.lrc==='string' && /^https?:\/\//i.test(item.lrc))
+    ? item.lrc : (nid ? `${METING}?server=netease&type=lrc&id=${nid}` : '');
+  return {
+    id: makeId(),
+    title: item.name || item.title || '未知歌曲',
+    artist: item.artist || item.author || '未知歌手',
+    cover: item.pic || item.cover || '',
+    src: rawUrl,
+    lrc: typeof item.lrc==='string' && !/^https?:\/\//i.test(item.lrc) ? item.lrc : '',
+    lrcUrl,
+    mode: 'direct',
+    neteaseId: nid
+  };
+}
+function addSong(song) {
+  const key=song.neteaseId ? 'n:'+song.neteaseId : (song.src ? 's:'+song.src : 't:'+song.title+'|'+song.artist);
+  if(songs.some(x => (x.neteaseId?'n:'+x.neteaseId:(x.src?'s:'+x.src:'t:'+x.title+'|'+x.artist))===key)) return false;
+  songs.push(song); return true;
+}
+async function fetchLinks() {
+  const raw=$('links').value.trim();
+  if(!raw) { status('请先粘贴歌曲或歌单链接。','error'); return; }
+  const inputs=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const btn=$('fetchBtn'); btn.disabled=true; let added=0, skipped=0, failed=[];
+  try {
+    for(let i=0;i<inputs.length;i++) {
+      const res=parseResource(inputs[i]);
+      if(!res) { failed.push(`第 ${i+1} 条：无法识别链接`); continue; }
+      status(`正在处理第 ${i+1}/${inputs.length} 条${res.kind==='playlist'?'歌单':'歌曲'}…`);
+      try {
+        if(res.kind==='song') {
+          const data=await fetchMeting('song',res.id);
+          const item=Array.isArray(data)?data[0]:data;
+          if(!item || !(item.name||item.title)) throw new Error('没有获取到歌曲信息');
+          if(addSong(convert(item,res.id))) added++; else skipped++;
+        } else {
+          const data=await fetchMeting('playlist',res.id);
+          const list=data.slice(0,500);
+          for(let j=0;j<list.length;j++) {
+            const item=list[j];
+            const um=String(item.url||'').match(/[?&]id=(\d+)/);
+            if(addSong(convert(item,um?um[1]:''))) added++; else skipped++;
+          }
+        }
+      } catch(e) { failed.push(`第 ${i+1} 条：${e.message||'获取失败'}`); }
+      render();
+    }
+    render();
+    const summary=`完成：新增 ${added} 首，重复跳过 ${skipped} 首。`+(failed.length?'\n'+failed.join('\n'):'');
+    status(summary,failed.length?'error':'success');
+  } finally { btn.disabled=false; }
+}
+function render() {
+  $('count').textContent=songs.length+' 首';
+  $('exportBtn').disabled=!songs.length;
+  $('removeAll').disabled=!songs.length;
+  const body=$('rows');
+  if(!songs.length) { body.innerHTML='<tr><td colspan="4" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr>'; return; }
+  body.innerHTML=songs.map((s,i)=>`<tr>
+    <td class="title">${escapeHtml(s.title||'未知歌曲')}</td>
+    <td>${escapeHtml(s.artist||'未知歌手')}</td>
+    <td><small>${escapeHtml(s.src||'暂无 src')}</small></td>
+    <td><button data-remove="${i}" aria-label="删除歌曲">删除</button></td>
+  </tr>`).join('');
+  body.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>{songs.splice(Number(b.dataset.remove),1);render();}));
+}
+function escapeHtml(v) { return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function exportJson() {
+  // 导出字笺歌曲对象中的原始 src，不做 ID 提取或播放地址转换。
+  const payload=songs.map(s=>({
+    title:s.title||'未知歌曲',
+    sub:s.artist||'',
+    src:typeof s.src==='string'?s.src:''
+  }));
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url; a.download='zijian-music-playlist-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function extractSongs(data) {
+  const arr=Array.isArray(data)?data:(data && Array.isArray(data.songs)?data.songs:null);
+  if(!arr) throw new Error('JSON 格式不正确：未找到歌曲数组');
+  return arr.filter(x=>x&&typeof x==='object').map(x=>({
+    id:x.id||makeId(), title:x.title||x.name||'未知歌曲',
+    artist:x.artist||x.author||x.sub||'', cover:x.cover||x.pic||'',
+    src:typeof x.src==='string'?x.src:(typeof x.url==='string'?x.url:''),
+    lrc:typeof x.lrc==='string'?x.lrc:'',
+    lrcUrl:x.lrcUrl||'', mode:x.mode||'direct',
+    neteaseId:x.neteaseId?String(x.neteaseId):((String(x.url||x.src||'').match(/[?&]id=(\\d+)/)||[])[1]||'')
+  }));
+}
+$('fetchBtn').addEventListener('click',fetchLinks);
+$('clearLinks').addEventListener('click',()=>{$('links').value='';status('');});
+$('exportBtn').addEventListener('click',exportJson);
+$('removeAll').addEventListener('click',()=>{if(confirm('确定清空当前歌曲列表？')){songs=[];render();status('歌曲列表已清空。');}});
+$('jsonFile').addEventListener('change',async e=>{
+  pendingFileSongs=null; $('mergeBtn').disabled=true; $('replaceBtn').disabled=true;
+  const file=e.target.files&&e.target.files[0]; if(!file){fileStatus('');return;}
+  try {
+    const data=JSON.parse(await file.text());
+    pendingFileSongs=extractSongs(data);
+    $('mergeBtn').disabled=false; $('replaceBtn').disabled=false;
+    fileStatus(`已读取 ${pendingFileSongs.length} 首歌曲。选择追加或替换即可。`,'success');
+  } catch(err) { fileStatus('读取失败：'+err.message,'error'); }
+});
+$('mergeBtn').addEventListener('click',()=>{
+  if(!pendingFileSongs)return;
+  let n=0; pendingFileSongs.forEach(s=>{if(addSong({...s,id:s.id||makeId()}))n++;});
+  render(); fileStatus(`已追加 ${n} 首，重复歌曲自动跳过。`,'success');
+});
+$('replaceBtn').addEventListener('click',()=>{
+  if(!pendingFileSongs)return;
+  songs=pendingFileSongs.map(s=>({...s,id:s.id||makeId()})); render();
+  fileStatus(`已替换为 ${songs.length} 首歌曲。`,'success');
+});
+render();
+})();
+</script>
+</body>
+</html>
