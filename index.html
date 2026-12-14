@@ -41,7 +41,7 @@ footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
 <body>
 <main>
 <header class="top"><div class="mark">笺</div><div><div class="eyebrow">ZI JIAN · MUSIC TOOL</div><h1>音乐歌单导入 / 导出</h1></div></header>
-<p class="intro">把网易云歌曲或歌单链接整理成字笺可用的音乐 JSON。播放与导出均使用 <b>src</b>；播放前会在多个 Meting 接口里挑选<strong>文件更大</strong>的地址，尽量避免 30 秒试听。</p>
+<p class="intro">把网易云歌曲或歌单链接整理成字笺可用的音乐 JSON。导出格式为 <b>title / sub / url</b>；<b>url</b> 使用优选完整音源（与站内 src 同源），尽量避免 30 秒试听。</p>
 
 <section class="card">
 <h2>01 · 粘贴歌曲 / 歌单链接</h2>
@@ -56,7 +56,7 @@ footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
 <div class="toolbar"><h2>02 · 歌曲列表 <span class="pill" id="count">0 首</span></h2><span class="count">播放地址字段：src</span></div>
 <div class="tablewrap"><table><thead><tr><th></th><th>歌曲</th><th>歌手</th><th>src 播放地址</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">还没有歌曲，请先粘贴链接获取。</td></tr></tbody></table></div>
 <div class="actions"><button class="primary" id="exportBtn" disabled>导出 JSON 文件</button><button id="refreshSrcBtn" disabled>刷新全部 src</button><button id="removeAll" disabled>清空歌曲列表</button></div>
-<p class="note">导出字段为 <code>title</code> / <code>sub</code> / <code>src</code>。播放时会按网易云 ID 对比多个接口的音频体积，优先完整曲；「刷新全部 src」可批量重选。</p>
+<p class="note">导出字段为 <code>title</code> / <code>sub</code> / <code>url</code>。其中 <code>url</code> 仍写入优选后的完整音源地址（非 outer 30 秒试听链）；「刷新全部 src」可批量重选。</p>
 </section>
 
 <section class="card">
@@ -65,7 +65,7 @@ footer{text-align:center;color:#71819a;font-size:12px;margin-top:24px}
 <input id="jsonFile" type="file" accept=".json,application/json">
 <div class="actions"><button id="mergeBtn" disabled>追加到当前列表</button><button id="replaceBtn" disabled>替换当前列表</button></div>
 <div class="status" id="fileStatus"></div>
-<p class="note">兼容 title / sub / src，以及旧版 title / sub / url。导入优先 src，其次 url。</p>
+<p class="note">兼容 title / sub / url（当前导出），以及 title / sub / src。导入时优先读 url，其次 src。</p>
 </section>
 <footer>字笺 · 音乐小工具　|　多接口优选完整音源，可用性取决于公共 Meting 服务。</footer>
 </main>
@@ -413,10 +413,12 @@ function nextIndex(dir) {
 }
 
 function exportJson() {
+  // 字段名与常见歌单 JSON 一致：title / sub / url
+  // url 内容仍为优选完整音源（Meting type=url），不是 outer 试听链
   const payload = songs.map(s => ({
     title: s.title || '未知歌曲',
     sub: s.artist || '',
-    src: typeof s.src === 'string' ? s.src : ''
+    url: typeof s.src === 'string' ? s.src : ''
   }));
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -451,7 +453,7 @@ function extractSongs(data) {
   const arr = Array.isArray(data) ? data : (data && Array.isArray(data.songs) ? data.songs : null);
   if (!arr) throw new Error('JSON 格式不正确：未找到歌曲数组');
   return arr.filter(x => x && typeof x === 'object').map(x => {
-    const src = typeof x.src === 'string' ? x.src : (typeof x.url === 'string' ? x.url : '');
+    const src = typeof x.url === 'string' && x.url ? x.url : (typeof x.src === 'string' ? x.src : '');
     let nid = x.neteaseId ? String(x.neteaseId) : '';
     if (!nid) {
       const m = String(src).match(/[?&]id=(\d+)/);
